@@ -1,11 +1,25 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import carbon from '../../tailwind.theme.cjs';
 import { CategoryAccordion } from '../components/category-accordion';
 import { GaragePicker } from '../components/garage-picker';
+import {
+  BenefitDetails,
+  BenefitStrip,
+  MarketingBanner,
+  useFirstScrollAppearance,
+} from '../components/home-marketing';
 import { Recommendations } from '../components/recommendations';
 import demo from '../data/demo.json';
 
@@ -20,12 +34,21 @@ const navigation = [
   { icon: 'user', label: 'Konto' },
 ] as const;
 
-const benefits = [
-  { icon: 'truck', label: 'Szybka dostawa' },
-  { icon: 'shield', label: 'Gwarancja jakości' },
-  { icon: 'refresh-cw', label: '30 dni na zwrot' },
-  { icon: 'tool', label: 'Wsparcie ekspertów' },
-] as const;
+const { phone, phoneDisplay } = demo.contact;
+const callLabel = `Zadzwoń do nas: ${phoneDisplay}`;
+const footerLinks = [
+  { title: 'Pomoc', links: ['Dostawa', 'Zwroty', 'Reklamacje', 'Kontakt'] },
+  {
+    title: 'O nas',
+    links: ['O AutoParts', 'Regulamin', 'Polityka prywatności'],
+  },
+];
+
+function callSupport() {
+  void Linking.openURL(`tel:${phone}`).catch(() => {
+    Alert.alert('Połączenie niedostępne', phoneDisplay);
+  });
+}
 
 function BrandMark() {
   return (
@@ -61,23 +84,127 @@ function SectionHeading({ children }: { children: string }) {
   );
 }
 
+function HomeFooter({ compact }: { compact: boolean }) {
+  return (
+    <View className="gap-4 border-t border-border pt-4">
+      <View className="gap-2">
+        <Wordmark />
+        <Text className="font-manrope text-body text-muted">
+          Części samochodowe online
+        </Text>
+      </View>
+      <View className="gap-2">
+        <Text
+          accessibilityRole="header"
+          className="font-manrope-bold text-card-title text-foreground"
+        >
+          Wsparcie
+        </Text>
+        <Text className="font-manrope text-body text-muted">
+          {phoneDisplay}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={callLabel}
+          onPress={callSupport}
+          className="min-h-12 flex-row items-center justify-center gap-2 rounded-card bg-primary px-3 py-2 active:opacity-80"
+        >
+          <Feather
+            aria-hidden
+            name="phone"
+            size={20}
+            color={colors['on-primary']}
+          />
+          <Text className="shrink font-manrope-bold text-body text-on-primary">
+            Zadzwoń do nas
+          </Text>
+        </Pressable>
+      </View>
+      <View className={compact ? 'gap-4' : 'flex-row gap-4'}>
+        {footerLinks.map(({ title, links }) => (
+          <View key={title} className={compact ? undefined : 'min-w-0 flex-1'}>
+            <Text
+              accessibilityRole="header"
+              className="font-manrope-bold text-card-title text-foreground"
+            >
+              {title}
+            </Text>
+            {links.map((label) => (
+              <Pressable
+                key={label}
+                accessibilityRole="link"
+                className="min-h-12 flex-row items-center gap-2 border-b border-border py-2 active:bg-surface-raised"
+              >
+                <Text className="flex-1 font-manrope text-body text-foreground">
+                  {label}
+                </Text>
+                <Feather
+                  aria-hidden
+                  name="chevron-right"
+                  size={18}
+                  color={colors.muted}
+                />
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
+      <Text className="font-manrope text-secondary text-muted">
+        © {new Date().getFullYear()} AutoParts
+      </Text>
+    </View>
+  );
+}
+
 export default function HomeScreen() {
   const [vehicle, setVehicle] = useState(initialVehicle);
+  const viewport = useRef({ offset: 0, height: 0 });
+  const benefits = useFirstScrollAppearance(viewport);
+  const banner = useFirstScrollAppearance(viewport);
+  const tracksScroll = benefits.tracksScroll || banner.tracksScroll;
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 390 || fontScale > 1.2;
+
+  function checkAppearances() {
+    benefits.checkVisibility();
+    banner.checkVisibility();
+  }
 
   return (
     <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-6 px-4 py-4"
+        onLayout={({ nativeEvent }) => {
+          viewport.current.height = nativeEvent.layout.height;
+          checkAppearances();
+        }}
+        onScroll={
+          !tracksScroll
+            ? undefined
+            : ({ nativeEvent }) => {
+                viewport.current.offset = nativeEvent.contentOffset.y;
+                viewport.current.height = nativeEvent.layoutMeasurement.height;
+                checkAppearances();
+              }
+        }
+        scrollEventThrottle={16}
       >
         <View className="flex-row items-center justify-between">
           <Wordmark />
-          <View
-            aria-hidden
-            className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={callLabel}
+            onPress={callSupport}
+            className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface active:bg-surface-raised"
           >
-            <Feather name="phone" size={22} color={colors.foreground} />
-          </View>
+            <Feather
+              aria-hidden
+              name="phone"
+              size={22}
+              color={colors.foreground}
+            />
+          </Pressable>
         </View>
 
         <GaragePicker vehicle={vehicle} onSelect={setVehicle} />
@@ -99,51 +226,15 @@ export default function HomeScreen() {
           <Recommendations vehicleId={vehicle.id} />
         </View>
 
-        <View className="flex-row flex-wrap border-y border-border py-2">
-          {benefits.map(({ icon, label }) => (
-            <View key={label} className="w-1/2 items-center gap-2 p-2">
-              <Feather
-                aria-hidden
-                name={icon}
-                size={22}
-                color={colors.success}
-              />
-              <Text className="text-center font-manrope text-secondary text-foreground">
-                {label}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <BenefitStrip compact={compact} />
 
-        <View className="min-h-32 justify-center rounded-card border border-border bg-surface p-4">
-          <Text
-            accessibilityRole="header"
-            className="font-manrope-bold text-section text-foreground"
-          >
-            Zadbaj o swoje auto na każdą trasę
-          </Text>
-        </View>
+        <MarketingBanner compact={compact} {...banner.viewProps} />
 
-        <View className="gap-2">
+        <BenefitDetails {...benefits.viewProps}>
           <SectionHeading>Dlaczego AutoParts?</SectionHeading>
-          <View
-            aria-hidden
-            className="h-20 rounded-card border border-border bg-surface"
-          />
-        </View>
+        </BenefitDetails>
 
-        <View className="gap-2 border-t border-border pt-4">
-          <Wordmark />
-          <Text className="font-manrope text-body text-muted">
-            Części samochodowe online
-          </Text>
-          <Text
-            accessibilityRole="header"
-            className="font-manrope-bold text-card-title text-foreground"
-          >
-            Pomoc
-          </Text>
-        </View>
+        <HomeFooter compact={compact} />
       </ScrollView>
 
       <SafeAreaView
