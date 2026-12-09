@@ -10,6 +10,7 @@ import {
 import {
   AccessibilityInfo,
   Alert,
+  type LayoutRectangle,
   Linking,
   Platform,
   Pressable,
@@ -30,8 +31,13 @@ import {
   useFirstScrollAppearance,
 } from '../components/home-marketing';
 import { NavigationOverlay } from '../components/navigation-overlay';
+import {
+  ProductDetailsDrawer,
+  type ProductSelection,
+} from '../components/product-details-drawer';
 import { Recommendations } from '../components/recommendations';
 import demo from '../data/demo.json';
+import type { Product } from '../data/product-display';
 
 const { colors } = carbon;
 const initialVehicle =
@@ -60,6 +66,9 @@ const navigation = [
 ] as const;
 
 type NavigationItem = (typeof navigation)[number];
+type ActiveOverlay =
+  | { kind: 'navigation'; item: NavigationItem }
+  | { kind: 'product'; selection: ProductSelection };
 
 const { phone, phoneDisplay } = demo.contact;
 const callLabel = `Zadzwoń do nas: ${phoneDisplay}`;
@@ -185,7 +194,7 @@ function HomeFooter({ compact }: { compact: boolean }) {
 
 export default function HomeScreen() {
   const [vehicle, setVehicle] = useState(initialVehicle);
-  const [activeOverlay, setActiveOverlay] = useState<NavigationItem | null>(
+  const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay | null>(
     null,
   );
   const navigationButtons = useRef<
@@ -220,16 +229,60 @@ export default function HomeScreen() {
   }, [activeOverlay]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || activeOverlay !== null) return;
+    if (Platform.OS !== 'android' || activeOverlay !== null || !opener.current)
+      return;
 
     const frame = requestAnimationFrame(restoreOpenerFocus);
     return () => cancelAnimationFrame(frame);
   }, [activeOverlay, restoreOpenerFocus]);
 
   function openOverlay(item: NavigationItem) {
-    if (activeOverlay) return;
+    if (activeOverlay || opener.current) return;
     opener.current = navigationButtons.current[item.title] ?? null;
-    setActiveOverlay(item);
+    setActiveOverlay({ kind: 'navigation', item });
+  }
+
+  function openProduct(product: Product, card: View) {
+    if (activeOverlay || opener.current) return;
+    opener.current = card;
+
+    function display(origin: LayoutRectangle | null) {
+      setActiveOverlay({ kind: 'product', selection: { product, origin } });
+    }
+
+    if (Platform.OS === 'web') {
+      const { x, y, width, height } = (
+        card as unknown as HTMLElement
+      ).getBoundingClientRect();
+      display({ x, y, width, height });
+      return;
+    }
+
+    let opened = false;
+    const fallback = setTimeout(() => {
+      opened = true;
+      display(null);
+    }, 120);
+
+    card.measureInWindow((x, y, width, height) => {
+      if (opened) return;
+      opened = true;
+      clearTimeout(fallback);
+      const measured =
+        [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0;
+      display(measured ? { x, y, width, height } : null);
+    });
+  }
+
+  const navigationOverlay =
+    activeOverlay?.kind === 'navigation' ? activeOverlay.item : null;
+  const productSelection =
+    activeOverlay?.kind === 'product' ? activeOverlay.selection : null;
+  const afterDismiss =
+    Platform.OS === 'android' ? undefined : restoreOpenerFocus;
+
+  function closeOverlay() {
+    setActiveOverlay(null);
   }
 
   function checkAppearances() {
@@ -303,7 +356,7 @@ export default function HomeScreen() {
 
           <View className="gap-2">
             <SectionHeading>Polecane do Twojego auta</SectionHeading>
-            <Recommendations vehicleId={vehicle.id} />
+            <Recommendations vehicleId={vehicle.id} onOpen={openProduct} />
           </View>
 
           <BenefitStrip compact={compact} />
@@ -333,7 +386,7 @@ export default function HomeScreen() {
                     navigationButtons.current[title] = button;
                   }}
                   accessibilityRole="button"
-                  aria-expanded={activeOverlay?.title === title}
+                  aria-expanded={navigationOverlay?.title === title}
                   disabled={activeOverlay !== null}
                   onPress={() => openOverlay(item)}
                   className={`min-h-12 flex-1 items-center justify-center gap-1 p-2 active:opacity-80 ${isCart ? 'rounded-full bg-primary' : ''}`}
@@ -356,9 +409,14 @@ export default function HomeScreen() {
         </SafeAreaView>
       </SafeAreaView>
       <NavigationOverlay
-        overlay={activeOverlay}
-        onClose={() => setActiveOverlay(null)}
-        onDismiss={Platform.OS === 'android' ? undefined : restoreOpenerFocus}
+        overlay={navigationOverlay}
+        onClose={closeOverlay}
+        onDismiss={afterDismiss}
+      />
+      <ProductDetailsDrawer
+        selection={productSelection}
+        onClose={closeOverlay}
+        onDismiss={afterDismiss}
       />
     </>
   );

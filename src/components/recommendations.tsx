@@ -1,12 +1,25 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import carbon from '../../tailwind.theme.cjs';
 import { demoImages } from '../data/demo-images';
 import demo from '../data/demo.json';
+import {
+  countFormat,
+  getReviewSummary,
+  priceFormat,
+  type Product,
+  ratingFormat,
+} from '../data/product-display';
 
 const { colors } = carbon;
 const cardGap = 12;
@@ -14,33 +27,32 @@ const nextCardPreview = 12;
 const minimumCardWidth = 128;
 const carouselFade = FadeIn.duration(200).reduceMotion(ReduceMotion.System);
 
-const priceFormat = new Intl.NumberFormat('pl-PL', {
-  style: 'currency',
-  currency: 'PLN',
-});
-const ratingFormat = new Intl.NumberFormat('pl-PL', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const countFormat = new Intl.NumberFormat('pl-PL');
+type OpenProduct = (product: Product, card: View) => void;
 
-type Product = (typeof demo.products)[number];
-
-function ProductCard({ product, width }: { product: Product; width: number }) {
-  const reviewCount = Object.values(product.reviewCounts).reduce(
-    (total, count) => total + count,
-    0,
+function ProductCard({
+  product,
+  width,
+  onOpen,
+}: {
+  product: Product;
+  width: number;
+  onOpen: OpenProduct;
+}) {
+  const card = useRef<View>(null);
+  const { total: reviewCount, average } = getReviewSummary(
+    product.reviewCounts,
   );
-  const points = Object.entries(product.reviewCounts).reduce(
-    (total, [stars, count]) => total + Number(stars) * count,
-    0,
-  );
-  const rating =
-    reviewCount > 0 ? ratingFormat.format(points / reviewCount) : undefined;
+  const rating = average === null ? null : ratingFormat.format(average);
 
   return (
-    <View
-      className="gap-2 rounded-card border border-border bg-surface p-3"
+    <Pressable
+      ref={card}
+      accessibilityRole="button"
+      accessibilityHint="Otwiera szczegóły produktu"
+      onPress={() => {
+        if (card.current) onOpen(product, card.current);
+      }}
+      className="gap-2 rounded-card border border-border bg-surface p-3 active:bg-surface-raised"
       style={{ width }}
     >
       <View className="h-20 rounded-control bg-surface-raised">
@@ -77,11 +89,17 @@ function ProductCard({ product, width }: { product: Product; width: number }) {
             : 'Brak opinii'}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-export function Recommendations({ vehicleId }: { vehicleId: string }) {
+export function Recommendations({
+  vehicleId,
+  onOpen,
+}: {
+  vehicleId: string;
+  onOpen: OpenProduct;
+}) {
   const [viewportWidth, setViewportWidth] = useState(0);
   const { fontScale } = useWindowDimensions();
   const products = demo.products.filter((product) =>
@@ -118,6 +136,7 @@ export function Recommendations({ vehicleId }: { vehicleId: string }) {
                 key={product.id}
                 product={product}
                 width={cardWidth}
+                onOpen={onOpen}
               />
             ))}
           </ScrollView>

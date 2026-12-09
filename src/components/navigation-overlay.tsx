@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { useRef } from 'react';
 import {
   AccessibilityInfo,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,16 +9,8 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from 'react-native-gesture-handler';
-import {
-  type Edge,
-  SafeAreaProvider,
-  SafeAreaView,
-} from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
   cancelAnimation,
   ReduceMotion,
@@ -31,6 +22,7 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import carbon from '../../tailwind.theme.cjs';
+import { HomeModal, OverlayBackdrop } from './home-modal';
 
 const { colors } = carbon;
 const isWeb = Platform.OS === 'web';
@@ -45,11 +37,6 @@ const dismissSpring = { ...spring, overshootClamping: true };
 type OverlayEdge = 'left' | 'top' | 'right';
 
 const styles = StyleSheet.create({
-  gestureRoot: { flex: 1 },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
   side: {
     height: '100%',
     width: '80%',
@@ -198,94 +185,83 @@ export function NavigationOverlay({
   }
 
   return (
-    <Modal
-      visible={overlay !== null}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      navigationBarTranslucent
-      accessibilityLabel={overlay?.title}
-      onRequestClose={closeOverlay}
+    <HomeModal
+      title={overlay?.title}
+      onClose={closeOverlay}
       onShow={showOverlay}
       onDismiss={onDismiss}
     >
       {overlay && (
-        <SafeAreaProvider>
-          <GestureHandlerRootView style={styles.gestureRoot}>
-            <Animated.View style={[styles.backdrop, backdropStyle]}>
-              <View
-                aria-hidden
-                className="flex-1"
-                onStartShouldSetResponder={() => true}
-                onResponderRelease={closeOverlay}
-              />
-            </Animated.View>
-            <View
-              pointerEvents="box-none"
-              className={`w-full flex-1 self-center overflow-hidden web:max-w-mobile ${overlay.edge === 'right' ? 'items-end' : 'items-start'}`}
+        <>
+          <OverlayBackdrop
+            animatedStyle={backdropStyle}
+            onPress={closeOverlay}
+          />
+          <View
+            pointerEvents="box-none"
+            className={`w-full flex-1 self-center overflow-hidden web:max-w-mobile ${overlay.edge === 'right' ? 'items-end' : 'items-start'}`}
+          >
+            <GestureDetector
+              gesture={swipe}
+              touchAction={overlay.edge === 'top' ? 'pan-x' : 'pan-y'}
             >
-              <GestureDetector
-                gesture={swipe}
-                touchAction={overlay.edge === 'top' ? 'pan-x' : 'pan-y'}
+              <Animated.View
+                onLayout={({ nativeEvent }) => {
+                  const { width, height } = nativeEvent.layout;
+                  panelLength.set(
+                    Math.max(1, overlay.edge === 'top' ? height : width),
+                  );
+                }}
+                style={[
+                  overlay.edge === 'top' ? styles.top : styles.side,
+                  panelStyle,
+                ]}
               >
-                <Animated.View
-                  onLayout={({ nativeEvent }) => {
-                    const { width, height } = nativeEvent.layout;
-                    panelLength.set(
-                      Math.max(1, overlay.edge === 'top' ? height : width),
-                    );
-                  }}
-                  style={[
-                    overlay.edge === 'top' ? styles.top : styles.side,
-                    panelStyle,
-                  ]}
+                {/* Keep the anchored edge covered while the panel rebounds. */}
+                <View
+                  aria-hidden
+                  pointerEvents="none"
+                  className={edges[overlay.edge].extension}
+                />
+                <SafeAreaView
+                  accessibilityViewIsModal
+                  onAccessibilityEscape={closeOverlay}
+                  edges={edges[overlay.edge].safeArea}
+                  className={`border-border bg-surface ${edges[overlay.edge].surface}`}
                 >
-                  {/* Keep the anchored edge covered while the panel rebounds. */}
-                  <View
-                    aria-hidden
-                    pointerEvents="none"
-                    className={edges[overlay.edge].extension}
-                  />
-                  <SafeAreaView
-                    accessibilityViewIsModal
-                    onAccessibilityEscape={closeOverlay}
-                    edges={edges[overlay.edge].safeArea}
-                    className={`border-border bg-surface ${edges[overlay.edge].surface}`}
-                  >
-                    <View className="gap-4 px-6 pb-8 pt-6">
-                      <View className="flex-row items-center gap-3">
-                        <Text
-                          accessibilityRole="header"
-                          className="flex-1 font-manrope-extrabold text-section text-foreground"
-                        >
-                          {overlay.title}
-                        </Text>
-                        <Pressable
-                          ref={closeButton}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Zamknij: ${overlay.title}`}
-                          onPress={closeOverlay}
-                          className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface-raised active:opacity-80"
-                        >
-                          <Feather
-                            aria-hidden
-                            name="x"
-                            size={22}
-                            color={colors.foreground}
-                          />
-                        </Pressable>
-                      </View>
-                      <Text className="font-manrope text-body text-muted">
-                        {overlay.message}
+                  <View className="gap-4 px-6 pb-8 pt-6">
+                    <View className="flex-row items-center gap-3">
+                      <Text
+                        accessibilityRole="header"
+                        className="flex-1 font-manrope-extrabold text-section text-foreground"
+                      >
+                        {overlay.title}
                       </Text>
+                      <Pressable
+                        ref={closeButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Zamknij: ${overlay.title}`}
+                        onPress={closeOverlay}
+                        className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface-raised active:opacity-80"
+                      >
+                        <Feather
+                          aria-hidden
+                          name="x"
+                          size={22}
+                          color={colors.foreground}
+                        />
+                      </Pressable>
                     </View>
-                  </SafeAreaView>
-                </Animated.View>
-              </GestureDetector>
-            </View>
-          </GestureHandlerRootView>
-        </SafeAreaProvider>
+                    <Text className="font-manrope text-body text-muted">
+                      {overlay.message}
+                    </Text>
+                  </View>
+                </SafeAreaView>
+              </Animated.View>
+            </GestureDetector>
+          </View>
+        </>
       )}
-    </Modal>
+    </HomeModal>
   );
 }
