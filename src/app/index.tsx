@@ -370,11 +370,7 @@ export default function HomeScreen() {
           <HomeFooter compact={compact} />
         </ScrollView>
 
-        <SafeAreaView
-          className="rounded-t-sheet border-x border-t border-navigation-border bg-surface"
-          edges={['bottom']}
-        >
-          <View className="flex-row gap-2 px-4 py-2">
+        <View className="rounded-t-sheet border-x border-t border-navigation-border bg-surface flex-row justify-between gap-2 p-4 pt-2">
             {navigation.map((item) => {
               const { icon, title } = item;
               const isCart = icon === 'shopping-cart';
@@ -389,7 +385,7 @@ export default function HomeScreen() {
                   aria-expanded={navigationOverlay?.title === title}
                   disabled={activeOverlay !== null}
                   onPress={() => openOverlay(item)}
-                  className={`min-h-12 flex-1 items-center justify-center gap-1 p-2 active:opacity-80 ${isCart ? 'rounded-full bg-primary' : ''}`}
+                  className={`min-h-12 items-center justify-center gap-1 p-2 active:opacity-80 ${isCart ? 'min-w-24 rounded-full bg-primary' : ''}`}
                 >
                   <Feather
                     aria-hidden
@@ -406,7 +402,6 @@ export default function HomeScreen() {
               );
             })}
           </View>
-        </SafeAreaView>
       </SafeAreaView>
       <NavigationOverlay
         overlay={navigationOverlay}
