@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Automotive Parts POC",
+    "slug": "autodoc",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "autodoc",
+    "userInterfaceStyle": "dark",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-image"]
+  }
+}

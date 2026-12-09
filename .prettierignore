@@ -1,0 +1,7 @@
+.expo/
+.idea/
+android/
+dist/
+expo-env.d.ts
+ios/
+web-build/
