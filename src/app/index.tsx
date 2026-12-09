@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import carbon from '../../tailwind.theme.cjs';
+import { CategoryAccordion } from '../components/category-accordion';
 import { GaragePicker } from '../components/garage-picker';
 import { Recommendations } from '../components/recommendations';
 import demo from '../data/demo.json';
@@ -90,17 +91,7 @@ export default function HomeScreen() {
 
         <View className="gap-2">
           <SectionHeading>Popularne kategorie</SectionHeading>
-          <View aria-hidden className="gap-2">
-            {Array.from({ length: 5 }, (_, row) => (
-              <View
-                key={row}
-                className="h-14 flex-row items-center gap-3 rounded-card border border-border bg-surface px-3"
-              >
-                <View className="h-8 w-12 rounded-control bg-surface-raised" />
-                <View className="h-3 w-1/3 rounded bg-surface-raised" />
-              </View>
-            ))}
-          </View>
+          <CategoryAccordion />
         </View>
 
         <View className="gap-2">

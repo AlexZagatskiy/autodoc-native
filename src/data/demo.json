@@ -78,5 +78,50 @@
   "contact": {
     "phone": "+48000000000",
     "phoneDisplay": "+48 000 000 000"
-  }
+  },
+  "categories": [
+    {
+      "id": "brakes",
+      "name": "Hamulce",
+      "summary": "Klocki, tarcze, zaciski",
+      "subcategories": [
+        "Klocki hamulcowe",
+        "Tarcze hamulcowe",
+        "Zaciski hamulcowe"
+      ],
+      "image": "assets/demo/octavia-brake-disc.png"
+    },
+    {
+      "id": "filters",
+      "name": "Filtry",
+      "summary": "Olejowe, powietrza, paliwa",
+      "subcategories": ["Filtry oleju", "Filtry powietrza", "Filtry paliwa"],
+      "image": "assets/demo/golf-oil-filter.png"
+    },
+    {
+      "id": "suspension",
+      "name": "Zawieszenie",
+      "summary": "Amortyzatory, sprężyny, wahacze",
+      "subcategories": ["Amortyzatory", "Sprężyny zawieszenia", "Wahacze"],
+      "image": "assets/demo/category-suspension.png"
+    },
+    {
+      "id": "lighting",
+      "name": "Oświetlenie",
+      "summary": "Żarówki, reflektory, lampy",
+      "subcategories": ["Żarówki samochodowe", "Reflektory", "Lampy tylne"],
+      "image": "assets/demo/category-lighting.png"
+    },
+    {
+      "id": "engine",
+      "name": "Układ silnika",
+      "summary": "Rozrząd, paski, rolki",
+      "subcategories": [
+        "Zestawy rozrządu",
+        "Paski rozrządu",
+        "Rolki napinające"
+      ],
+      "image": "assets/demo/category-engine.png"
+    }
+  ]
 }
