@@ -1,8 +1,17 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useRef, useState } from 'react';
 import {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  AccessibilityInfo,
   Alert,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -20,6 +29,7 @@ import {
   MarketingBanner,
   useFirstScrollAppearance,
 } from '../components/home-marketing';
+import { NavigationOverlay } from '../components/navigation-overlay';
 import { Recommendations } from '../components/recommendations';
 import demo from '../data/demo.json';
 
@@ -29,10 +39,27 @@ const initialVehicle =
   demo.vehicles[0];
 
 const navigation = [
-  { icon: 'menu', label: 'Menu' },
-  { icon: 'shopping-cart', label: 'Koszyk' },
-  { icon: 'user', label: 'Konto' },
+  {
+    icon: 'menu',
+    title: 'Menu',
+    edge: 'left',
+    message: 'Tu pojawią się opcje nawigacji.',
+  },
+  {
+    icon: 'shopping-cart',
+    title: 'Koszyk',
+    edge: 'top',
+    message: 'Tu pojawią się produkty dodane do koszyka.',
+  },
+  {
+    icon: 'user',
+    title: 'Konto',
+    edge: 'right',
+    message: 'Tu pojawią się opcje konta.',
+  },
 ] as const;
+
+type NavigationItem = (typeof navigation)[number];
 
 const { phone, phoneDisplay } = demo.contact;
 const callLabel = `Zadzwoń do nas: ${phoneDisplay}`;
@@ -158,6 +185,15 @@ function HomeFooter({ compact }: { compact: boolean }) {
 
 export default function HomeScreen() {
   const [vehicle, setVehicle] = useState(initialVehicle);
+  const [activeOverlay, setActiveOverlay] = useState<NavigationItem | null>(
+    null,
+  );
+  const navigationButtons = useRef<
+    Partial<Record<NavigationItem['title'], View | null>>
+  >({});
+  const opener = useRef<View>(null);
+  const home = useRef<ComponentRef<typeof SafeAreaView>>(null);
+
   const viewport = useRef({ offset: 0, height: 0 });
   const benefits = useFirstScrollAppearance(viewport);
   const banner = useFirstScrollAppearance(viewport);
@@ -165,107 +201,165 @@ export default function HomeScreen() {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 390 || fontScale > 1.2;
 
+  const restoreOpenerFocus = useCallback(() => {
+    const button = opener.current;
+    opener.current = null;
+    if (!button) return;
+
+    if (Platform.OS === 'web') {
+      (button as unknown as HTMLElement).focus({ preventScroll: true });
+    } else {
+      AccessibilityInfo.sendAccessibilityEvent(button, 'focus');
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web' && home.current) {
+      (home.current as unknown as HTMLElement).inert = activeOverlay !== null;
+    }
+  }, [activeOverlay]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || activeOverlay !== null) return;
+
+    const frame = requestAnimationFrame(restoreOpenerFocus);
+    return () => cancelAnimationFrame(frame);
+  }, [activeOverlay, restoreOpenerFocus]);
+
+  function openOverlay(item: NavigationItem) {
+    if (activeOverlay) return;
+    opener.current = navigationButtons.current[item.title] ?? null;
+    setActiveOverlay(item);
+  }
+
   function checkAppearances() {
     benefits.checkVisibility();
     banner.checkVisibility();
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-      <ScrollView
+    <>
+      <SafeAreaView
+        ref={home}
+        aria-hidden={activeOverlay !== null}
+        pointerEvents={activeOverlay ? 'none' : 'auto'}
         className="flex-1"
-        contentContainerClassName="gap-6 px-4 py-4"
-        onLayout={({ nativeEvent }) => {
-          viewport.current.height = nativeEvent.layout.height;
-          checkAppearances();
-        }}
-        onScroll={
-          !tracksScroll
-            ? undefined
-            : ({ nativeEvent }) => {
-                viewport.current.offset = nativeEvent.contentOffset.y;
-                viewport.current.height = nativeEvent.layoutMeasurement.height;
-                checkAppearances();
-              }
-        }
-        scrollEventThrottle={16}
+        edges={['top', 'left', 'right']}
       >
-        <View className="flex-row items-center justify-between">
-          <Wordmark />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={callLabel}
-            onPress={callSupport}
-            className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface active:bg-surface-raised"
-          >
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-6 px-4 py-4"
+          onLayout={({ nativeEvent }) => {
+            viewport.current.height = nativeEvent.layout.height;
+            checkAppearances();
+          }}
+          onScroll={
+            !tracksScroll
+              ? undefined
+              : ({ nativeEvent }) => {
+                  viewport.current.offset = nativeEvent.contentOffset.y;
+                  viewport.current.height =
+                    nativeEvent.layoutMeasurement.height;
+                  checkAppearances();
+                }
+          }
+          scrollEventThrottle={16}
+        >
+          <View className="flex-row items-center justify-between">
+            <Wordmark />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={callLabel}
+              onPress={callSupport}
+              className="min-h-12 min-w-12 items-center justify-center rounded-control border border-border-strong bg-surface active:bg-surface-raised"
+            >
+              <Feather
+                aria-hidden
+                name="phone"
+                size={22}
+                color={colors.foreground}
+              />
+            </Pressable>
+          </View>
+
+          <GaragePicker vehicle={vehicle} onSelect={setVehicle} />
+
+          <View className="min-h-12 flex-row items-center gap-3 rounded-card border border-border-strong bg-surface-raised px-3 py-2">
             <Feather
               aria-hidden
-              name="phone"
+              name="search"
               size={22}
-              color={colors.foreground}
+              color={colors.primary}
             />
-          </Pressable>
-        </View>
+            <Text className="flex-1 font-manrope text-body text-muted">
+              Szukaj części lub numeru OEM
+            </Text>
+          </View>
 
-        <GaragePicker vehicle={vehicle} onSelect={setVehicle} />
+          <View className="gap-2">
+            <SectionHeading>Popularne kategorie</SectionHeading>
+            <CategoryAccordion />
+          </View>
 
-        <View className="min-h-12 flex-row items-center gap-3 rounded-card border border-border-strong bg-surface-raised px-3 py-2">
-          <Feather aria-hidden name="search" size={22} color={colors.primary} />
-          <Text className="flex-1 font-manrope text-body text-muted">
-            Szukaj części lub numeru OEM
-          </Text>
-        </View>
+          <View className="gap-2">
+            <SectionHeading>Polecane do Twojego auta</SectionHeading>
+            <Recommendations vehicleId={vehicle.id} />
+          </View>
 
-        <View className="gap-2">
-          <SectionHeading>Popularne kategorie</SectionHeading>
-          <CategoryAccordion />
-        </View>
+          <BenefitStrip compact={compact} />
 
-        <View className="gap-2">
-          <SectionHeading>Polecane do Twojego auta</SectionHeading>
-          <Recommendations vehicleId={vehicle.id} />
-        </View>
+          <MarketingBanner compact={compact} {...banner.viewProps} />
 
-        <BenefitStrip compact={compact} />
+          <BenefitDetails {...benefits.viewProps}>
+            <SectionHeading>Dlaczego AutoParts?</SectionHeading>
+          </BenefitDetails>
 
-        <MarketingBanner compact={compact} {...banner.viewProps} />
+          <HomeFooter compact={compact} />
+        </ScrollView>
 
-        <BenefitDetails {...benefits.viewProps}>
-          <SectionHeading>Dlaczego AutoParts?</SectionHeading>
-        </BenefitDetails>
+        <SafeAreaView
+          className="rounded-t-sheet border-x border-t border-navigation-border bg-surface"
+          edges={['bottom']}
+        >
+          <View className="flex-row gap-2 px-4 py-2">
+            {navigation.map((item) => {
+              const { icon, title } = item;
+              const isCart = icon === 'shopping-cart';
 
-        <HomeFooter compact={compact} />
-      </ScrollView>
-
-      <SafeAreaView
-        className="rounded-t-sheet border-x border-t border-navigation-border bg-surface"
-        edges={['bottom']}
-      >
-        <View className="flex-row gap-2 px-4 py-2">
-          {navigation.map(({ icon, label }) => {
-            const isCart = icon === 'shopping-cart';
-
-            return (
-              <View
-                key={label}
-                className={`min-h-12 flex-1 items-center justify-center gap-1 p-2 ${isCart ? 'rounded-full bg-primary' : ''}`}
-              >
-                <Feather
-                  aria-hidden
-                  name={icon}
-                  size={24}
-                  color={isCart ? colors['on-primary'] : colors.foreground}
-                />
-                <Text
-                  className={`text-center font-manrope-bold text-secondary ${isCart ? 'text-on-primary' : 'text-foreground'}`}
+              return (
+                <Pressable
+                  key={title}
+                  ref={(button) => {
+                    navigationButtons.current[title] = button;
+                  }}
+                  accessibilityRole="button"
+                  aria-expanded={activeOverlay?.title === title}
+                  disabled={activeOverlay !== null}
+                  onPress={() => openOverlay(item)}
+                  className={`min-h-12 flex-1 items-center justify-center gap-1 p-2 active:opacity-80 ${isCart ? 'rounded-full bg-primary' : ''}`}
                 >
-                  {label}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
+                  <Feather
+                    aria-hidden
+                    name={icon}
+                    size={24}
+                    color={isCart ? colors['on-primary'] : colors.foreground}
+                  />
+                  <Text
+                    className={`text-center font-manrope-bold text-secondary ${isCart ? 'text-on-primary' : 'text-foreground'}`}
+                  >
+                    {title}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </SafeAreaView>
       </SafeAreaView>
-    </SafeAreaView>
+      <NavigationOverlay
+        overlay={activeOverlay}
+        onClose={() => setActiveOverlay(null)}
+        onDismiss={Platform.OS === 'android' ? undefined : restoreOpenerFocus}
+      />
+    </>
   );
 }
