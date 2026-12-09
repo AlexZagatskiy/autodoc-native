@@ -5,6 +5,7 @@ module.exports = {
     surface: '#1B1E1C',
     'surface-raised': '#242724',
     border: '#343A36',
+    'navigation-border': '#424646',
     'border-strong': '#707770',
     foreground: '#F0F1ED',
     muted: '#A3A9A3',

@@ -1,0 +1,82 @@
+{
+  "defaultVehicleId": "golf-vii",
+  "vehicles": [
+    {
+      "id": "golf-vii",
+      "name": "Volkswagen Golf VII",
+      "engine": "1.6 TDI",
+      "powerKw": 81,
+      "year": 2017,
+      "image": "assets/demo/golf-vii.png"
+    },
+    {
+      "id": "octavia-iii",
+      "name": "Škoda Octavia III",
+      "engine": "1.4 TSI",
+      "powerKw": 110,
+      "year": 2018,
+      "image": "assets/demo/octavia-iii.png"
+    }
+  ],
+  "products": [
+    {
+      "id": "golf-oil-filter",
+      "manufacturer": "AutoParts",
+      "name": "Filtr oleju",
+      "partNumber": "AP-FO-017",
+      "priceGrosz": 3990,
+      "description": "Papierowy wkład do obudowy filtra oleju.",
+      "vehicleIds": ["golf-vii"],
+      "image": "assets/demo/golf-oil-filter.png",
+      "reviewCounts": { "5": 1040, "4": 160, "3": 25, "2": 10, "1": 5 }
+    },
+    {
+      "id": "golf-glow-plug",
+      "manufacturer": "AutoParts",
+      "name": "Świeca żarowa",
+      "partNumber": "AP-SZ-042",
+      "priceGrosz": 6490,
+      "description": "Metalowa świeca żarowa wspomaga rozruch silnika Diesla.",
+      "vehicleIds": ["golf-vii"],
+      "image": "assets/demo/golf-glow-plug.png",
+      "reviewCounts": { "5": 172, "4": 44, "3": 9, "2": 3, "1": 2 }
+    },
+    {
+      "id": "octavia-spark-plug",
+      "manufacturer": "AutoParts",
+      "name": "Świeca zapłonowa",
+      "partNumber": "AP-SZ-084",
+      "priceGrosz": 5490,
+      "description": "Świeca zapłonowa z ceramicznym izolatorem.",
+      "vehicleIds": ["octavia-iii"],
+      "image": "assets/demo/octavia-spark-plug.png",
+      "reviewCounts": { "5": 249, "4": 45, "3": 13, "2": 4, "1": 1 }
+    },
+    {
+      "id": "octavia-brake-disc",
+      "manufacturer": "AutoParts",
+      "name": "Tarcza hamulcowa",
+      "partNumber": "AP-TH-063",
+      "priceGrosz": 17900,
+      "description": "Wentylowana tarcza hamulcowa na przednią oś.",
+      "vehicleIds": ["octavia-iii"],
+      "image": "assets/demo/octavia-brake-disc.png",
+      "reviewCounts": { "5": 91, "4": 24, "3": 10, "2": 5, "1": 2 }
+    },
+    {
+      "id": "cabin-filter",
+      "manufacturer": "AutoParts",
+      "name": "Filtr kabinowy",
+      "partNumber": "AP-FK-108",
+      "priceGrosz": 4990,
+      "description": "Wkład z węglem aktywnym do układu wentylacji kabiny.",
+      "vehicleIds": ["golf-vii", "octavia-iii"],
+      "image": "assets/demo/cabin-filter.png",
+      "reviewCounts": { "5": 441, "4": 48, "3": 7, "2": 3, "1": 1 }
+    }
+  ],
+  "contact": {
+    "phone": "+48000000000",
+    "phoneDisplay": "+48 000 000 000"
+  }
+}

@@ -1,10 +1,17 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import carbon from '../../tailwind.theme.cjs';
+import { GaragePicker } from '../components/garage-picker';
+import { Recommendations } from '../components/recommendations';
+import demo from '../data/demo.json';
 
 const { colors } = carbon;
+const initialVehicle =
+  demo.vehicles.find(({ id }) => id === demo.defaultVehicleId) ??
+  demo.vehicles[0];
 
 const navigation = [
   { icon: 'menu', label: 'Menu' },
@@ -54,6 +61,8 @@ function SectionHeading({ children }: { children: string }) {
 }
 
 export default function HomeScreen() {
+  const [vehicle, setVehicle] = useState(initialVehicle);
+
   return (
     <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
       <ScrollView
@@ -70,25 +79,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <View className="gap-2">
-          <Text
-            accessibilityRole="header"
-            className="font-manrope-semibold text-secondary text-muted"
-          >
-            Twój garaż
-          </Text>
-          <View
-            aria-hidden
-            className="min-h-20 flex-row items-center gap-4 rounded-card border border-border bg-surface p-3"
-          >
-            <View className="h-12 w-20 rounded-control bg-surface-raised" />
-            <View className="flex-1 gap-2">
-              <View className="h-3 w-3/4 rounded bg-surface-raised" />
-              <View className="h-2 w-1/2 rounded bg-surface-raised" />
-            </View>
-            <Feather name="chevron-down" size={22} color={colors.primary} />
-          </View>
-        </View>
+        <GaragePicker vehicle={vehicle} onSelect={setVehicle} />
 
         <View className="min-h-12 flex-row items-center gap-3 rounded-card border border-border-strong bg-surface-raised px-3 py-2">
           <Feather aria-hidden name="search" size={22} color={colors.primary} />
@@ -114,18 +105,7 @@ export default function HomeScreen() {
 
         <View className="gap-2">
           <SectionHeading>Polecane do Twojego auta</SectionHeading>
-          <View aria-hidden className="flex-row gap-3">
-            {[0, 1].map((card) => (
-              <View
-                key={card}
-                className="flex-1 gap-3 rounded-card border border-border bg-surface p-3"
-              >
-                <View className="h-20 rounded-control bg-surface-raised" />
-                <View className="h-3 w-3/4 rounded bg-surface-raised" />
-                <View className="h-3 w-1/2 rounded bg-surface-raised" />
-              </View>
-            ))}
-          </View>
+          <Recommendations vehicleId={vehicle.id} />
         </View>
 
         <View className="flex-row flex-wrap border-y border-border py-2">
@@ -176,7 +156,7 @@ export default function HomeScreen() {
       </ScrollView>
 
       <SafeAreaView
-        className="border-t border-border bg-surface"
+        className="rounded-t-sheet border-x border-t border-navigation-border bg-surface"
         edges={['bottom']}
       >
         <View className="flex-row gap-2 px-4 py-2">
